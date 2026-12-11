@@ -121,7 +121,7 @@ Engine_Trio : CroneEngine {
 			// --------------------------------------------------------- the brushes
 			// a sweep: one arc of the brush across the head
 			SynthDef(\trio_sweep, {
-				var dur = \dur.ir(1).max(0.08), v = \vel.ir(0.5), dir = \pan.ir(1), push = \var.ir(0.5);
+				var dur = \dur.ir(1).max(0.08), v = \vel.ir(0.5), dir = \pan.ir(1), push = \vary.ir(0.5);
 				var ph = Line.kr(0, 1, dur);
 				var speed = (ph * pi).sin.max(0) ** 0.7;
 				var lift = 1 + (push * 0.6 * ((ph * 2pi) - 0.5pi).sin.max(0));
@@ -134,7 +134,7 @@ Engine_Trio : CroneEngine {
 			}),
 			// a tap of the brush on the head (var 1: a slap, the brush pressed flat)
 			SynthDef(\trio_tap, {
-				var v = \vel.ir(0.6), slap = \var.ir(0);
+				var v = \vel.ir(0.6), slap = \vary.ir(0);
 				var noise = WhiteNoise.ar;
 				var bristles = BPF.ar(noise, 3800, 0.9) * EnvGen.ar(Env.perc(0.001, 0.035 + (0.05 * slap), 1, -5)) * 1.2;
 				var air = HPF.ar(noise, 6000) * EnvGen.ar(Env.perc(0.0005, 0.02)) * 0.5;
@@ -246,7 +246,7 @@ Engine_Trio : CroneEngine {
 			var k = msg[1].asInteger, vel = msg[2].clip(0, 1.5), dur = msg[3].clip(0.05, 8);
 			var pan = msg[4].clip(-1, 1), var_ = msg[5].clip(0, 1);
 			var def = [\trio_sweep, \trio_tap, \trio_kick, \trio_hat, \trio_ride][k.clip(0, 4)];
-			Synth.tail(grpB, def, [\vel, vel, \dur, dur, \pan, pan, \var, var_, \amp, brushAmp, \out, bus]);
+			Synth.tail(grpB, def, [\vel, vel, \dur, dur, \pan, pan, \vary, var_, \amp, brushAmp, \out, bus]);
 		});
 
 		this.addCommand("mix", "if", { arg msg;
