@@ -41,6 +41,11 @@ local function skip_splash()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in, m_out
 
 local DATA = _path.data .. "trio/"
@@ -959,20 +964,88 @@ end
 local QROWS = { "maj7", "6", "7", "9", "7sus4", "m7", "m7b5", "dim7" }
 local NATURAL = { [0] = true, [2] = true, [4] = true, [5] = true, [7] = true, [9] = true, [11] = true }
 
+-- sixteen rows: five chords more
+local QMORE = { "maj7", "6", "7", "9", "7sus4", "m7", "m7b5", "dim7", "", "m", "m6", "mmaj7", "+" }
+
+-- eight columns: four keyboards of two rows, the sharps above the naturals,
+-- C to C. Where a piano has no black key (1 and 4), a key that turns the
+-- keyboard's chord into its cousin while it is held.
+local BANDS = {
+  { q = "maj7", cousin = { [1] = "6" } },
+  { q = "7", cousin = { [1] = "9", [4] = "7sus4" } },
+  { q = "m7", cousin = {} },
+  { q = "m7b5", cousin = { [1] = "dim7" } },
+}
+local SHARPS = { [2] = 1, [3] = 3, [5] = 6, [6] = 8, [7] = 10 }
+local WHITES = { 0, 2, 4, 5, 7, 9, 11, 0 }
+
+-- by the number of keys: the feel, the band in or out, the demo pianist, and
+-- the keys of the beats
+local LAYOUT = {
+  [64] = { feel = { 8, 3 }, band = { 8, 5 }, demo = { 8, 7 }, beats = { { 8, 1 } } },
+  [128] = { feel = { 14, 8 }, band = { 15, 8 }, demo = { 16, 8 },
+    beats = { { 16, 1 }, { 16, 2 }, { 16, 3 }, { 16, 4 } } },
+  [256] = { feel = { 14, 16 }, band = { 15, 16 }, demo = { 16, 16 },
+    beats = { { 16, 1 }, { 16, 2 }, { 16, 3 }, { 16, 4 } } },
+}
+
+local function grid_layout()
+  local cols, rows = grid_size()
+  return LAYOUT[cols < 16 and 64 or (rows > 8 and 256 or 128)]
+end
+
+-- what a key plays: a root, a chord's name, its keyboard (eight columns); no
+-- root: the key of a cousin
+local function chord_key(x, y)
+  local cols, rows = grid_size()
+  if cols >= 12 then
+    local q = (rows > 8 and QMORE or QROWS)[y]
+    if x <= 12 and q then return x - 1, q end
+    return
+  end
+  local b = BANDS[(y + 1) // 2]
+  local root = WHITES[x]
+  if y % 2 == 1 then
+    root = SHARPS[x]
+    if not root then return nil, b.cousin[x], b end
+  end
+  return root, b.held or b.q, b
+end
+
+-- the name a chord has on the grid: its own, or its family's
+local function name_on_grid(c)
+  local qs = QROWS
+  local cols, rows = grid_size()
+  if cols >= 12 and rows > 8 then qs = QMORE end
+  for _, q in ipairs(qs) do if q == c.q then return q end end
+  for _, q in ipairs(qs) do if q == Ch.CLASS_Q[c.class] then return q end end
+  for _, q in ipairs(qs) do if Ch.BY_Q[q].class == c.class then return q end end
+end
+
+local function band_of(q)
+  for _, b in ipairs(BANDS) do
+    if b.q == q then return b end
+    for _, k in pairs(b.cousin) do if k == q then return b end end
+  end
+end
+
 local function grid_redraw()
   if not g then return end
   g:all(0)
   local now = util.time()
+  local cols, rows = grid_size()
   if splashing() then
-    -- the opening: three waves, out of time, then one locked pulse
+    -- the opening: three waves, out of time, then one locked pulse; drawn on
+    -- sixteen by eight, whatever the grid's size
     local t = now - splash_t0
     for i, t0 in ipairs({ 0.3, 0.78, 1.18 }) do
       local a = t - t0
       if a >= 0 and a < 0.7 then
         local r = a * 26
-        for x = 1, 16 do
-          for y = 1, 8 do
-            local dd = math.sqrt((x - 8.5) ^ 2 + ((y - 8.5) * 1.5) ^ 2)
+        for x = 1, cols do
+          for y = 1, rows do
+            local gx, gy = (x - 0.5) * 16 / cols + 0.5, (y - 0.5) * 8 / rows + 0.5
+            local dd = math.sqrt((gx - 8.5) ^ 2 + ((gy - 8.5) * 1.5) ^ 2)
             local l = math.floor(11 * (1 - a / 0.7) * math.max(0, 1 - math.abs(dd - r) / 1.6) + 0.5)
             if l > 0 then g:led(x, y, util.clamp(l, 0, 15)) end
           end
@@ -981,45 +1054,47 @@ local function grid_redraw()
     end
     if t > 1.6 then
       local k = math.floor((t - 1.6) / 0.3) % 4 + 1
-      for y = 1, 8 do g:led(12 + k, y, 8) end
+      for y = 1, rows do g:led(cols - 4 + k, y, 8) end
     end
     g:refresh()
     return
   end
-  for x = 1, 12 do
-    for y = 1, 8 do
-      local l = NATURAL[x - 1] and 2 or 0
-      g:led(x, y, l)
-    end
-  end
   local blink = math.floor(now * 3) % 2 == 0
-  local function at(c)
-    if not c then return nil end
-    for y, q in ipairs(QROWS) do
-      if Ch.BY_Q[q] and Ch.BY_Q[q].class == c.class and (q == c.q or Ch.CLASS_Q[c.class] == q) then return c.root + 1, y end
-    end
-    for y, q in ipairs(QROWS) do
-      if Ch.BY_Q[q].class == c.class then return c.root + 1, y end
-    end
-    return nil
+  local want = guess and blink and state == "playing" and name_on_grid(guess)
+  local is = chord and name_on_grid(chord)
+  -- a chord is on this key, under its name
+  local function on(c, name, root, q, b)
+    if not name then return false end
+    if b then return band_of(name) == b and (root == c.root or (not root and q == name)) end
+    return root == c.root and q == name
   end
-  local gx, gy = at(guess)
-  if gx and blink and state == "playing" then g:led(gx, gy, 6) end
-  local cx, cy = at(chord)
-  if cx then g:led(cx, cy, 12) end
+  for x = 1, cols do
+    for y = 1, rows do
+      local root, q, b = chord_key(x, y)
+      if q then
+        local l = root and (NATURAL[root] and 2 or 0) or 1
+        if want and on(guess, want, root, q, b) then l = 6 end
+        if is and on(chord, is, root, q, b) then l = 12 end
+        if not root and b.held == q then l = 15 end
+        g:led(x, y, l)
+      end
+    end
+  end
   for k in pairs(grid_held) do
     local x, y = k:match("(%d+),(%d+)")
     g:led(tonumber(x), tonumber(y), 15)
   end
-  -- the beat, on the right
-  for y = 1, 4 do
+  -- the beat, and what is switched
+  local L = grid_layout()
+  local n = #L.beats
+  for i, p in ipairs(L.beats) do
     local l = 1
-    if state == "playing" and y == bt then l = (now - beat_flash < 0.12) and 15 or 8 end
-    g:led(16, y, l)
+    if state == "playing" and (n == 1 or i == bt) then l = (now - beat_flash < 0.12) and (n == 1 and bt ~= 1 and 8 or 15) or (n == 1 and 2 or 8) end
+    g:led(p[1], p[2], l)
   end
-  g:led(16, 8, demo_on and 12 or 4)
-  g:led(15, 8, band_in and 9 or 2)
-  g:led(14, 8, two_feel() and 9 or 4)
+  g:led(L.demo[1], L.demo[2], demo_on and 12 or 4)
+  g:led(L.band[1], L.band[2], band_in and 9 or 2)
+  g:led(L.feel[1], L.feel[2], two_feel() and 9 or 4)
   g:refresh()
 end
 
@@ -1027,10 +1102,11 @@ local function grid_key(x, y, z)
   if z == 1 and skip_splash() then return end
   if z == 1 then woke = true end
   local k = x .. "," .. y
-  if x <= 12 then
+  local root, q, b = chord_key(x, y)
+  if root or grid_held[k] then
     if z == 1 then
       from_player()
-      local c = Ch.make(x - 1, QROWS[y])
+      local c = Ch.make(root, q)
       local notes = Ch.voicing(c)
       grid_held[k] = notes
       for _, n in ipairs(notes) do note_in(n, 0.66, "grid") end
@@ -1041,14 +1117,20 @@ local function grid_key(x, y, z)
     end
     return
   end
+  if q then
+    if z == 1 then b.held = q elseif b.held == q then b.held = nil end
+    return
+  end
   if z ~= 1 then return end
-  if y == 8 and x == 16 then
+  local L = grid_layout()
+  local function at(what) return x == L[what][1] and y == L[what][2] end
+  if at("demo") then
     if demo_on then demo_stop(); params:set("input", 1, true)
     elseif params:get("input") == 2 then demo_start()
     else params:set("input", 2) end
-  elseif y == 8 and x == 15 then
+  elseif at("band") then
     params:set("band", band_in and 1 or 2)
-  elseif y == 8 and x == 14 then
+  elseif at("feel") then
     params:set("feel", (params:get("feel") == 2) and 1 or 2)
   end
 end

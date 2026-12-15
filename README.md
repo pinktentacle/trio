@@ -75,6 +75,14 @@ lasts. The chord the band hears is lit, the one it expects blinks; the
 last column shows the beat; bottom right, the feel, the band in or out,
 and the demo pianist.
 
+On a grid of 256, five rows more: the major and the minor triad, m6, mmaj7
+and the augmented one. On a grid of 64, four keyboards of two rows, the
+sharps above the naturals, from C to C: maj7, 7, m7 and m7b5. Where a piano
+has no black key, hold a key to change the chord: the first one makes the
+maj7 a 6, the 7 a 9 and the m7b5 a dim7, the fourth one makes the 7 a
+7sus4. The last key of the four upper rows is the beat, then the feel, the
+band and the demo pianist.
+
 ## How it plays
 
 **The beat.** An oscillator that locks onto your attacks, after Large
