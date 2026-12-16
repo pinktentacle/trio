@@ -286,8 +286,11 @@ function S.draw(t)
     screen.font_face(1)
     screen.font_size(8)
     screen.level(lv(7 * a * fade))
+    -- between the bass and the drum
+    screen.move(64, 52)
+    screen.text_center("you are")
     screen.move(64, 61)
-    screen.text_center("you are the metronome")
+    screen.text_center("the metronome")
   end
   screen.update()
 end
