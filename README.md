@@ -1,5 +1,7 @@
 # trio
 
+![the opening: three chords out of time, the bass and the drum hear them, and the band's beat (the "o") catches up with the player](screenshots/opening.png)
+
 Play a keyboard freely, with rubato: hurry, hold back, hold a chord as
 long as you like. An upright bass and a drummer with brushes play with
 you. They lock onto your attacks, hear the chord you hold, and walk to
@@ -7,13 +9,6 @@ the next one before you play it. There is no click to follow: the
 metronome is you. No keyboard at hand? K2, and the demo pianist plays an
 original tune on standard changes, with rubato, an accelerando, a
 ritardando and a fermata. The grid is a chord keyboard.
-
-![the opening: three chords out of time, the bass and the drum hear them, and the band's beat (the "o") catches up with the player](screenshots/opening.png)
-![the trio: the beat's circle and the attacks on it, the chord held, the one expected next, and the three along a line of beats: the attacks, the walking bass and its steps to come, the brushes' arcs](screenshots/trio.png)
-![the solo: the pianist hurries, the band goes with it (accel.)](screenshots/solo.png)
-![the fermata: the band holds with the pianist](screenshots/fermata.png)
-![the changes: the bars as the band heard them, a lit tick by each chord it saw coming, and its guesses for the bars to come](screenshots/changes.png)
-![the band: how it plays](screenshots/band.png)
 
 ## Install
 
@@ -54,16 +49,37 @@ comes). Below, the three of you along a line of beats (tall: the bar
 lines): your attacks; the bass, a step a beat, and dotted the steps it
 still means to take up to the next chord (the square); the brushes'
 arcs, the taps under them. *accel.* or *rit.* when the band hears you
-hurry or slow down, *fermata* when it holds.
+hurry or slow down, *fermata* when it holds. The three small pictures at the
+left of the line say whose line each is.
+
+![the trio: the beat's circle and the attacks on it, the chord held, the one expected next, and the three along a line of beats: the attacks, the walking bass and its steps to come, the brushes' arcs](screenshots/trio.png)
+
+In this picture the pianist hurries: *accel.* shows at the right and the band
+goes with it.
+
+![the solo: the pianist hurries, the band goes with it (accel.)](screenshots/solo.png)
+
+Here the pianist holds a chord: *fermata* shows at the right, and the band
+holds with the pianist.
+
+![the fermata: the band holds with the pianist](screenshots/fermata.png)
 
 **The changes** — the bars as the band heard them (a lit tick by each
 chord it saw coming), the bar it is in, and the bars it expects next.
 *guessed*: how many of your changes it saw coming. E2 *follow*, E3
-*swing*.
+*swing*. On the screen, each box is a bar with its chord, and the small square
+before a chord is the lit tick for a chord the band saw coming. The shaded box
+is the bar it is in, with its beats at the bottom, and the dimmer chords are
+its guesses for the bars to come.
+
+![the changes: the bars as the band heard them, a lit tick by each chord it saw coming, and its guesses for the bars to come](screenshots/changes.png)
 
 **The band** — E2 a field, E3 its value, K3 back to its default: feel
 (walking, in two, or by tempo: in two under 76 bpm), swing, follow,
-fermata, ride, bass skips, the piano, your tempo.
+fermata, ride, bass skips, the piano, your tempo. On the screen, the field you
+are on is the bright line, and its value is at the right.
+
+![the band: how it plays](screenshots/band.png)
 
 **MIDI** — notes, the sustain pedal (CC 64) and all notes off (CC 120,
 123). Play a note while the demo pianist plays and it stops: your turn.
